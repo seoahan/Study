@@ -13,7 +13,9 @@ function formatMiliseconds(ms) {
 };
 
 
+
 function Pomodoro() {
+  const POMODORO_MILISECONDS = 1500000;
   const initTime = new Date().toLocaleString();
   const [currentTime, setCurrentTime] = useState(initTime);
   const [pomodoroCount, setPomodoroCount] = useState(0);
@@ -21,7 +23,8 @@ function Pomodoro() {
   const [pomodoroBreak, setPomodoroBreak] = useState(300000); //5 minutes
 
   const [pomodoroStart, setPomodoroStart] = useState(0);
-  const [pomodoroRemaining, setPomodoroRemaining] = useState(1500000);
+  const [pomodoroRemaining, setPomodoroRemaining] = useState(POMODORO_MILISECONDS);
+  const [pomodoroElapsed, setPomodoroElapsed] = useState(0);
 
   const [timerActive, setTimerActive] = useState(false);
 
@@ -38,22 +41,40 @@ function Pomodoro() {
     return () => clearInterval(currentTimeId);
   };
 
-  function clickTimer() {
+  function reset() {
+    setPomodoroElapsed(0);
+    setPomodoroRemaining(POMODORO_MILISECONDS);
+    setTimerActive(false);
+  }
+
+
+  function clickTimer(pausedDate) {
+    setPomodoroElapsed(pausedDate-pomodoroStart)
     setTimerActive(!timerActive);
     setPomodoroStart(new Date());
   };
 
   function startTimer(){
-    console.log('timerActive:', timerActive);
     if (!timerActive) {
-      console.log(pomodoroRemaining);
+      console.log("TIMER PAUSED");
       return;
     }
     const timerId = setInterval(
       () => {
-        setPomodoroRemaining(1500000 - (new Date() - pomodoroStart));
-      }
-      ,100);
+        setPomodoroRemaining(pomodoroRemaining - (new Date() - pomodoroStart));
+        setPomodoroElapsed(new Date() - pomodoroStart);
+        if (new Date() - pomodoroStart >= POMODORO_MILISECONDS) {
+          
+          setPomodoroCount(pomodoroCount + 1);
+          setPomodoroElapsed(0);
+          setPomodoroRemaining(POMODORO_MILISECONDS);
+          setTimerActive(false);
+          return () => {
+            clearInterval(timerId);
+          };
+          
+        }
+      },100);
     return () => {
       clearInterval(timerId);
     };
@@ -80,9 +101,16 @@ function Pomodoro() {
         <button
           type="button"
           className="counter"
-          onClick={clickTimer}
+          onClick={() => {clickTimer(new Date())}}
           >
           Start/Stop
+        </button>
+          <button
+          type="button"
+          className="counter"
+          onClick={reset}
+          >
+          Reset
         </button>
         
         <p>You have completed {pomodoroCount} Pomodoros. </p>
