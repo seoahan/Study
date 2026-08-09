@@ -4,11 +4,26 @@ import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
 import './App.css'
 
+function formatMiliseconds(ms) {
+  const minutes = Math.floor(ms / 60000); // Get whole minutes
+  const seconds = Math.floor((ms % 60000) / 1000); // Get remaining seconds
+  
+  // Pad with a leading zero if seconds is less than 10
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+};
+
 
 function Pomodoro() {
   const initTime = new Date().toLocaleString();
-  const [count, setCount] = useState(0)
   const [currentTime, setCurrentTime] = useState(initTime);
+  const [pomodoroCount, setPomodoroCount] = useState(0);
+  
+  const [pomodoroBreak, setPomodoroBreak] = useState(300000); //5 minutes
+
+  const [pomodoroStart, setPomodoroStart] = useState(0);
+  const [pomodoroRemaining, setPomodoroRemaining] = useState(1500000);
+
+  const [timerActive, setTimerActive] = useState(false);
 
   function getCurrentTime() {
     const currentTimeId = setInterval(
@@ -18,12 +33,36 @@ function Pomodoro() {
             ).then(
               data => {setCurrentTime(new Date(data.time * 1000).toLocaleString());}
             )
-        }, 1000)
+        }, 1000);
         
-        return () => clearInterval(currentTimeId);
+    return () => clearInterval(currentTimeId);
   };
 
-  useEffect(getCurrentTime,[])
+  function clickTimer() {
+    setTimerActive(!timerActive);
+    setPomodoroStart(new Date());
+  };
+
+  function startTimer(){
+    console.log('timerActive:', timerActive);
+    if (!timerActive) {
+      console.log(pomodoroRemaining);
+      return;
+    }
+    const timerId = setInterval(
+      () => {
+        setPomodoroRemaining(1500000 - (new Date() - pomodoroStart));
+      }
+      ,100);
+    return () => {
+      clearInterval(timerId);
+    };
+  };
+
+
+  useEffect(getCurrentTime,[]);
+
+  useEffect(startTimer, [timerActive])
 
 
   return (
@@ -31,16 +70,22 @@ function Pomodoro() {
       <section id="center">
         <div> {currentTime} </div>
         <div>
-          <h1>Pomodoro Timer</h1>
+          <h1>Pomodoro Timer {timerActive}</h1>
         </div>
-        
+
+        <div>
+          <h2> {formatMiliseconds(pomodoroRemaining)} </h2>
+        </div>
+
         <button
           type="button"
           className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+          onClick={clickTimer}
+          >
+          Start/Stop
         </button>
+        
+        <p>You have completed {pomodoroCount} Pomodoros. </p>
       </section>
 
     </>
