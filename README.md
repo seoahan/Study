@@ -1,3 +1,5 @@
+Initial configuration followed from Miguel Grinberg's tutorial: https://blog.miguelgrinberg.com/post/create-a-react-flask-project-in-2025
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
