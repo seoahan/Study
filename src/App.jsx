@@ -15,16 +15,17 @@ function formatMiliseconds(ms) {
 
 
 function Pomodoro() {
-  const POMODORO_MILISECONDS = 1500000;
+  const POMODORO_MILISECONDS = 15000;
+  const BREAK_MILISECONDS = 30000;
   const initTime = new Date().toLocaleString();
   const [currentTime, setCurrentTime] = useState(initTime);
   const [pomodoroCount, setPomodoroCount] = useState(0);
-  
-  const [pomodoroBreak, setPomodoroBreak] = useState(300000); //5 minutes
 
-  const [pomodoroStart, setPomodoroStart] = useState(0);
-  const [pomodoroRemaining, setPomodoroRemaining] = useState(POMODORO_MILISECONDS);
-  const [pomodoroElapsed, setPomodoroElapsed] = useState(0);
+
+  const [timerStart, setTimerStart] = useState(0);
+  const [timerRemaining, setTimerRemaining] = useState(POMODORO_MILISECONDS);
+  const [timerElapsed, setTimerElapsed] = useState(0);
+  const [phase, setPhase] = useState("pomodoro");
 
   const [timerActive, setTimerActive] = useState(false);
 
@@ -42,33 +43,46 @@ function Pomodoro() {
   };
 
   function reset() {
-    setPomodoroElapsed(0);
-    setPomodoroRemaining(POMODORO_MILISECONDS);
+    setTimerElapsed(0);
+    setTimerRemaining(POMODORO_MILISECONDS);
     setTimerActive(false);
   }
 
 
   function clickTimer(pausedDate) {
-    setPomodoroElapsed(pausedDate-pomodoroStart)
+    setTimerElapsed(pausedDate-timerStart)
     setTimerActive(!timerActive);
-    setPomodoroStart(new Date());
+    setTimerStart(new Date());
   };
 
   function startTimer(){
+    let timer_time = POMODORO_MILISECONDS;
+    if (phase == "break") {
+      timer_time = BREAK_MILISECONDS;
+    }
+  
     if (!timerActive) {
       console.log("TIMER PAUSED");
       return;
     }
     const timerId = setInterval(
       () => {
-        setPomodoroRemaining(pomodoroRemaining - (new Date() - pomodoroStart));
-        setPomodoroElapsed(new Date() - pomodoroStart);
-        if (new Date() - pomodoroStart >= POMODORO_MILISECONDS) {
+        setTimerRemaining(timerRemaining - (new Date() - timerStart));
+        setTimerElapsed(new Date() - timerStart);
+        if (new Date() - timerStart >= timer_time) {
+          setTimerElapsed(0);
           
-          setPomodoroCount(pomodoroCount + 1);
-          setPomodoroElapsed(0);
-          setPomodoroRemaining(POMODORO_MILISECONDS);
-          setTimerActive(false);
+          if (phase == "pomodoro") {
+            setPomodoroCount(pomodoroCount + 1);
+            setTimerRemaining(BREAK_MILISECONDS);
+            setPhase("break")
+          }
+          else{
+            setTimerRemaining(POMODORO_MILISECONDS);
+            setPhase("pomodoro")
+          }
+          //setTimerRemaining(timer_time);
+          //setTimerActive(false);
           return () => {
             clearInterval(timerId);
           };
@@ -83,7 +97,7 @@ function Pomodoro() {
 
   useEffect(getCurrentTime,[]);
 
-  useEffect(startTimer, [timerActive])
+  useEffect(startTimer, [timerActive, phase]);
 
 
   return (
@@ -95,7 +109,7 @@ function Pomodoro() {
         </div>
 
         <div>
-          <h2> {formatMiliseconds(pomodoroRemaining)} </h2>
+          <h2> {formatMiliseconds(timerRemaining)} </h2>
         </div>
 
         <button
